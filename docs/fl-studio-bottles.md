@@ -19,8 +19,8 @@ The declarative implementation is maintained in these files:
 home/desktop/fl-studio.nix  FL and Pianoteq XWayland watcher
 home/desktop/default.nix    Imports the FL module
 home/music.nix              Generic ALSA MIDI hot-plug bridge
-home/packages.nix           Bottles with PipeWire JACK, alsa-utils
-modules/desktop/audio.nix   PipeWire rate, quantum, and pipewire group
+home/packages.nix           Bottles and alsa-utils
+modules/desktop/audio.nix   PipeWire rate and quantum
 modules/desktop/hyprland.nix
 modules/hardware/amd.nix
 modules/hardware/nvidia.nix
@@ -257,30 +257,6 @@ For reliable MIDI hot-plug:
 4. Connect a controller after FL starts and allow up to one second for the bridge.
 
 Wine caches WinMM MIDI enumeration at process startup. FL's refresh button cannot add a native controller that Wine did not see at startup. The stable MIDI Through proxy is the workaround, and multiple physical controllers are merged into it.
-
-## WineASIO
-
-1. `home/packages.nix` adds `pipewire.jack` to Bottles.
-2. `modules/desktop/audio.nix` adds the user to the `pipewire` group. Log out and back in after switching.
-3. Copy WineASIO into the runner and prefix:
-
-   ```bash
-   W="$(nix build --no-link --print-out-paths nixpkgs#wineasio)"
-   R=/home/tws/.local/share/bottles/runners/kron4ek-wine-11.23-staging-tkg-amd64/lib/wine
-   install -m644 "$W"/lib/wine/x86_64-windows/wineasio64.dll "$R/x86_64-windows/wineasio.dll"
-   install -m755 "$W"/lib/wine/x86_64-unix/wineasio64.dll.so "$R/x86_64-unix/wineasio.dll.so"
-   cp "$R/x86_64-windows/wineasio.dll" /home/tws/Software/Music/Prefix/drive_c/windows/system32/wineasio64.dll
-   ```
-
-4. Register it with FL closed:
-
-   ```bash
-   bottles-cli shell -b Music -i 'regsvr32 wineasio64.dll'
-   ```
-
-5. Select `WineASIO` in FL's audio settings.
-
-Repeat step 3 after switching runners.
 
 ## Verification
 

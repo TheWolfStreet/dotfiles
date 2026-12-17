@@ -49,10 +49,7 @@
       stremio-linux-shell
 
       # Games + compatibility layer helpers
-      (bottles.override {
-        removeWarningPopup = true;
-        extraLibraries = pkgs: [pkgs.pipewire.jack];
-      })
+      (bottles.override {removeWarningPopup = true;})
       steam-run
 
       # Docs, notes, chat
