@@ -127,7 +127,7 @@ Install or import this runner in Bottles:
 kron4ek-wine-11.23-staging-tkg-amd64
 ```
 
-FL Studio 26.1.4 and newer fail Wine's executable signature check before Wine 11.21 ("the validity of the program could not be verified"; WineHQ bug 60273). Use a runner at 11.21 or newer.
+FL Studio 26 needs Wine 11.21 or newer.
 
 Use Nixpkgs Bottles rather than launching the runner directly. Nixpkgs supplies the multi-architecture FHS environment required by Wine on NixOS.
 
@@ -242,10 +242,6 @@ Launch it with:
 bottles-cli run -p 'FL Studio 26' -b Music
 ```
 
-The application launcher entry is `~/.local/share/applications/Music--FL Studio 26.desktop` with `StartupWMClass=fl64.exe`. Point the `.flp` and MIDI handlers in `~/.config/mimeapps.list` at it.
-
-After replacing an older FL version, plugin database entries under `FL Studio Data/FL Studio/Presets/Plugin database/Installed` may still reference the old install path. Each stale entry then shows up twice, once plain and once with an `_x64` suffix. Rewrite the old `Z:\...\FL Studio NN` path to `%FLPath%` in the `.nfo` files and `.Plugins.ini`, then delete the `_x64` twins and their `.Plugins.ini` sections. Keep FL closed while doing this.
-
 Current FL audio assumptions:
 
 - 44.1 kHz sample rate.
@@ -253,15 +249,20 @@ Current FL audio assumptions:
 - Multithreaded mixer and generator processing are enabled.
 - FL DWM refresh, Surface Pro DWM hack, and transparent forms are disabled.
 
-## Audio Driver
+For reliable MIDI hot-plug:
 
-`FL Studio ASIO` ships with FL and works through Wine's WASAPI path (`winepulse.drv`). It needs no setup, but FL reports about 140 ms of round-trip latency at 44.1 kHz.
+1. Start `midi-hotplug-bridge.service` before FL Studio.
+2. Enable only `Midi Through Port-0` as the persistent FL input.
+3. Disable native hardware entries when using the bridge, or notes can be delivered twice.
+4. Connect a controller after FL starts and allow up to one second for the bridge.
 
-WineASIO talks to PipeWire's JACK implementation directly and follows the graph quantum (512 frames, about 12 ms each way). Setup:
+Wine caches WinMM MIDI enumeration at process startup. FL's refresh button cannot add a native controller that Wine did not see at startup. The stable MIDI Through proxy is the workaround, and multiple physical controllers are merged into it.
 
-1. `home/packages.nix` builds Bottles with `extraLibraries = pkgs: [pkgs.pipewire.jack]`, so `libjack.so.0` exists inside the Bottles FHS environment.
-2. `modules/desktop/audio.nix` adds the user to the `pipewire` group, which grants the rtprio, nice and memlock limits NixOS assigns to `@pipewire`. Without it, PipeWire's JACK client falls back to RTKit and fails with `can't create thread: Resource temporarily unavailable`, and FL silently uses no device. Log out and back in after switching so the group applies.
-3. Copy the Nixpkgs WineASIO build into the runner. The PE file's internal name is `wineasio.dll`, so both files must use that name:
+## WineASIO
+
+1. `home/packages.nix` adds `pipewire.jack` to Bottles.
+2. `modules/desktop/audio.nix` adds the user to the `pipewire` group. Log out and back in after switching.
+3. Copy WineASIO into the runner and prefix:
 
    ```bash
    W="$(nix build --no-link --print-out-paths nixpkgs#wineasio)"
@@ -277,22 +278,9 @@ WineASIO talks to PipeWire's JACK implementation directly and follows the graph 
    bottles-cli shell -b Music -i 'regsvr32 wineasio64.dll'
    ```
 
-   This creates `HKLM\Software\ASIO\WineASIO`. Settings live in `HKCU\Software\Wine\WineASIO`.
+5. Select `WineASIO` in FL's audio settings.
 
-5. Select `WineASIO` in FL's audio settings. JACK ports named after FL should appear in `pw-link -io`.
-
-Runner updates replace the runner directory, so repeat step 3 after switching runners.
-
-Bluetooth output adds 150 to 250 ms that FL cannot see or compensate for. Use wired output for recording and live play.
-
-For reliable MIDI hot-plug:
-
-1. Start `midi-hotplug-bridge.service` before FL Studio.
-2. Enable only `Midi Through Port-0` as the persistent FL input.
-3. Disable native hardware entries when using the bridge, or notes can be delivered twice.
-4. Connect a controller after FL starts and allow up to one second for the bridge.
-
-Wine caches WinMM MIDI enumeration at process startup. FL's refresh button cannot add a native controller that Wine did not see at startup. The stable MIDI Through proxy is the workaround, and multiple physical controllers are merged into it.
+Repeat step 3 after switching runners.
 
 ## Verification
 
@@ -351,6 +339,6 @@ Open FL and Pianoteq to validate the compositor workarounds visually:
 
 - Native-name MIDI hot-plug is not supported; controllers are merged through `Midi Through`.
 - The XWayland workarounds depend on current FL and Pianoteq window geometry and titles.
-- OpenGL plugin editors such as Vital, OTT and Addictive Drums flicker. Under winex11, an OpenGL child window is rendered off-screen and copied into its parent, so the parent's repaints overwrite it. Open the plugin editor detached from FL's wrapper, or turn off OpenGL rendering in the plugin's own settings where it offers that.
+- OpenGL plugin editors flicker; open them detached or disable OpenGL in the plugin.
 - Hyprland fullscreen state is not synchronized with FL's internal maximize state.
 - Gamescope and GameMode are not part of this setup.
