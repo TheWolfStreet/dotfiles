@@ -75,6 +75,17 @@
     done
   '';
 in {
+  wayland.windowManager.hyprland.settings.window_rule = [
+    {
+      name = "tile_fl_studio";
+      match.class = "^(fl64\\.exe)$";
+      match.title = "^(.* - )?FL Studio [0-9]+$";
+      tile = true;
+      no_max_size = true;
+      min_size = "400 300";
+    }
+  ];
+
   wayland.windowManager.hyprland.settings.on = [
     {
       _args = [

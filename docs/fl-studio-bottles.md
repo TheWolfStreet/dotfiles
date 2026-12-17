@@ -9,6 +9,7 @@ This guide records the reproducible parts of the working FL Studio environment o
 - Bottles runtime injection and Wine's experimental Wayland driver are disabled.
 - DejaVu-based Segoe-compatible fonts provide the glyphs expected by FL Studio.
 - A Hyprland watcher hides FL's blank VCL owner window and Pianoteq's opaque menu-edge windows.
+- A Hyprland rule tiles the FL main window and ignores its fixed size hints, so it can tile and resize.
 - A user service routes readable hardware ALSA MIDI ports through stable `Midi Through Port-0`, allowing controllers connected after Wine starts to work.
 
 ## Repository Sources
@@ -16,7 +17,7 @@ This guide records the reproducible parts of the working FL Studio environment o
 The declarative implementation is maintained in these files:
 
 ```text
-home/desktop/fl-studio.nix  FL and Pianoteq XWayland watcher
+home/desktop/fl-studio.nix  FL tiling rule and FL/Pianoteq XWayland watcher
 home/desktop/default.nix    Imports the FL module
 home/music.nix              Generic ALSA MIDI hot-plug bridge
 home/packages.nix           Bottles and alsa-utils
@@ -316,5 +317,5 @@ Open FL and Pianoteq to validate the compositor workarounds visually:
 - Native-name MIDI hot-plug is not supported; controllers are merged through `Midi Through`.
 - The XWayland workarounds depend on current FL and Pianoteq window geometry and titles.
 - OpenGL plugin editors flicker; open them detached or disable OpenGL in the plugin.
-- Hyprland fullscreen state is not synchronized with FL's internal maximize state.
+- Hyprland maximize and fullscreen do not change FL's internal maximize state; Hyprland never sends `_NET_WM_STATE_MAXIMIZED` to X11 windows.
 - Gamescope and GameMode are not part of this setup.
