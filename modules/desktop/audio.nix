@@ -1,4 +1,4 @@
-{
+{username, ...}: {
   services = {
     pulseaudio.enable = false;
     pipewire = {
@@ -14,6 +14,8 @@
       };
     };
   };
+
+  users.users.${username}.extraGroups = ["pipewire"];
 
   security.rtkit.enable = true;
 }

@@ -19,8 +19,8 @@ The declarative implementation is maintained in these files:
 home/desktop/fl-studio.nix  FL and Pianoteq XWayland watcher
 home/desktop/default.nix    Imports the FL module
 home/music.nix              Generic ALSA MIDI hot-plug bridge
-home/packages.nix           Bottles and alsa-utils
-modules/desktop/audio.nix   PipeWire rate and quantum
+home/packages.nix           Bottles with PipeWire JACK, alsa-utils
+modules/desktop/audio.nix   PipeWire rate, quantum, and pipewire group
 modules/desktop/hyprland.nix
 modules/hardware/amd.nix
 modules/hardware/nvidia.nix
@@ -37,8 +37,8 @@ Current paths are:
 ```text
 Dotfiles:  /home/tws/.dotfiles
 Bottle:    /home/tws/Software/Music/Prefix
-Runner:    /home/tws/.local/share/bottles/runners/kron4ek-wine-11.11-staging-tkg-amd64
-FL binary: /home/tws/Software/Music/FL Studio 21/FL64.exe
+Runner:    /home/tws/.local/share/bottles/runners/kron4ek-wine-11.23-staging-tkg-amd64
+FL binary: /home/tws/Software/Music/FL Studio 2026/FL64.exe
 FL data:   /home/tws/Software/Music/FL Studio Data
 ```
 
@@ -124,8 +124,10 @@ The numeric client ID is not stable. The Home Manager service addresses it by na
 Install or import this runner in Bottles:
 
 ```text
-kron4ek-wine-11.11-staging-tkg-amd64
+kron4ek-wine-11.23-staging-tkg-amd64
 ```
+
+FL Studio 26.1.4 and newer fail Wine's executable signature check before Wine 11.21 ("the validity of the program could not be verified"; WineHQ bug 60273). Use a runner at 11.21 or newer.
 
 Use Nixpkgs Bottles rather than launching the runner directly. Nixpkgs supplies the multi-architecture FHS environment required by Wine on NixOS.
 
@@ -136,7 +138,7 @@ Arch: win64
 Environment: Custom
 Name: Music
 Path: /home/tws/Software/Music/Prefix
-Runner: kron4ek-wine-11.11-staging-tkg-amd64
+Runner: kron4ek-wine-11.23-staging-tkg-amd64
 Windows: win7
 ```
 
@@ -228,25 +230,60 @@ FontTools updates font metadata when saving, so checksums can differ across vers
 
 ## FL Studio Setup
 
-Register a Bottles program named `FL Studio 21` pointing to:
+Install FL Studio with its own installer inside the bottle, then register a Bottles program named `FL Studio 26` pointing to:
 
 ```text
-/home/tws/Software/Music/FL Studio 21/FL64.exe
+/home/tws/Software/Music/FL Studio 2026/FL64.exe
 ```
 
 Launch it with:
 
 ```bash
-bottles-cli run -p 'FL Studio 21' -b Music
+bottles-cli run -p 'FL Studio 26' -b Music
 ```
+
+The application launcher entry is `~/.local/share/applications/Music--FL Studio 26.desktop` with `StartupWMClass=fl64.exe`. Point the `.flp` and MIDI handlers in `~/.config/mimeapps.list` at it.
+
+After replacing an older FL version, plugin database entries under `FL Studio Data/FL Studio/Presets/Plugin database/Installed` may still reference the old install path. Each stale entry then shows up twice, once plain and once with an `_x64` suffix. Rewrite the old `Z:\...\FL Studio NN` path to `%FLPath%` in the `.nfo` files and `.Plugins.ini`, then delete the `_x64` twins and their `.Plugins.ini` sections. Keep FL closed while doing this.
 
 Current FL audio assumptions:
 
 - 44.1 kHz sample rate.
 - PipeWire graph quantum fixed at 512 frames by the repository audio module.
-- Wine uses `winepulse.drv`; WineASIO is not configured.
 - Multithreaded mixer and generator processing are enabled.
 - FL DWM refresh, Surface Pro DWM hack, and transparent forms are disabled.
+
+## Audio Driver
+
+`FL Studio ASIO` ships with FL and works through Wine's WASAPI path (`winepulse.drv`). It needs no setup, but FL reports about 140 ms of round-trip latency at 44.1 kHz.
+
+WineASIO talks to PipeWire's JACK implementation directly and follows the graph quantum (512 frames, about 12 ms each way). Setup:
+
+1. `home/packages.nix` builds Bottles with `extraLibraries = pkgs: [pkgs.pipewire.jack]`, so `libjack.so.0` exists inside the Bottles FHS environment.
+2. `modules/desktop/audio.nix` adds the user to the `pipewire` group, which grants the rtprio, nice and memlock limits NixOS assigns to `@pipewire`. Without it, PipeWire's JACK client falls back to RTKit and fails with `can't create thread: Resource temporarily unavailable`, and FL silently uses no device. Log out and back in after switching so the group applies.
+3. Copy the Nixpkgs WineASIO build into the runner. The PE file's internal name is `wineasio.dll`, so both files must use that name:
+
+   ```bash
+   W="$(nix build --no-link --print-out-paths nixpkgs#wineasio)"
+   R=/home/tws/.local/share/bottles/runners/kron4ek-wine-11.23-staging-tkg-amd64/lib/wine
+   install -m644 "$W"/lib/wine/x86_64-windows/wineasio64.dll "$R/x86_64-windows/wineasio.dll"
+   install -m755 "$W"/lib/wine/x86_64-unix/wineasio64.dll.so "$R/x86_64-unix/wineasio.dll.so"
+   cp "$R/x86_64-windows/wineasio.dll" /home/tws/Software/Music/Prefix/drive_c/windows/system32/wineasio64.dll
+   ```
+
+4. Register it with FL closed:
+
+   ```bash
+   bottles-cli shell -b Music -i 'regsvr32 wineasio64.dll'
+   ```
+
+   This creates `HKLM\Software\ASIO\WineASIO`. Settings live in `HKCU\Software\Wine\WineASIO`.
+
+5. Select `WineASIO` in FL's audio settings. JACK ports named after FL should appear in `pw-link -io`.
+
+Runner updates replace the runner directory, so repeat step 3 after switching runners.
+
+Bluetooth output adds 150 to 250 ms that FL cannot see or compensate for. Use wired output for recording and live play.
 
 For reliable MIDI hot-plug:
 
@@ -269,7 +306,7 @@ rg -n 'Runner:|Windows:|renderer:|sync:|wayland:|use_.*runtime:|take_focus:|__EG
 Expected values include:
 
 ```text
-Runner: kron4ek-wine-11.11-staging-tkg-amd64
+Runner: kron4ek-wine-11.23-staging-tkg-amd64
 Windows: win7
 renderer: vulkan
 sync: fsync
@@ -314,6 +351,6 @@ Open FL and Pianoteq to validate the compositor workarounds visually:
 
 - Native-name MIDI hot-plug is not supported; controllers are merged through `Midi Through`.
 - The XWayland workarounds depend on current FL and Pianoteq window geometry and titles.
-- Final VST flicker status still requires visual testing with representative plugins.
+- OpenGL plugin editors such as Vital, OTT and Addictive Drums flicker. Under winex11, an OpenGL child window is rendered off-screen and copied into its parent, so the parent's repaints overwrite it. Open the plugin editor detached from FL's wrapper, or turn off OpenGL rendering in the plugin's own settings where it offers that.
 - Hyprland fullscreen state is not synchronized with FL's internal maximize state.
-- Gamescope, GameMode, and WineASIO are not part of this setup.
+- Gamescope and GameMode are not part of this setup.
