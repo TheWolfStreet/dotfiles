@@ -1,9 +1,11 @@
 {
   config,
+  lib,
   dotfilesPath,
   ...
 }: {
   services.easyeffects.enable = true;
+  systemd.user.services.easyeffects.Service.ExecStop = lib.mkForce [];
 
   # Keep EasyEffects' mutable state in the repository. Linking the whole
   # directory lets EasyEffects update these files without Home Manager
