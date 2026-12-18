@@ -26,8 +26,8 @@ Multi-host NixOS and Home Manager configuration built around Hyprland and the [a
 | Selector | Machine | Notes |
 | -------- | ------- | ----- |
 | `ironmaiden` | ThinkPad T420, user `ghost` | Legacy Intel VA-API, laptop power, RF/security tooling |
-| `nixos` | AMD/NVIDIA desktop, user `tws` | Gaming, virtualization, NVIDIA persistence |
-| `nixtop` | ASUS TUF Gaming A16, user `tws` | AMD graphics, laptop power, gaming, virtualization, Hermes |
+| `nixos` | AMD/NVIDIA desktop, user `tws` | Gaming, virtualization, NVIDIA persistence, Hermes |
+| `nixtop` | ASUS TUF Gaming A16, user `tws` | AMD graphics, laptop power, gaming, virtualization, FL Studio |
 
 These carry machine-specific assumptions. Give a new machine its own selector.
 
