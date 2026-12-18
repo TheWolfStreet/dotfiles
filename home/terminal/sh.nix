@@ -1,8 +1,10 @@
 {
+  config,
   lib,
   pkgs,
   ...
 }: let
+  inherit (config.xdg) cacheHome configHome stateHome;
   commonAliases = {
     tree = "eza --tree";
     ":q" = "exit";
@@ -15,6 +17,9 @@
     source ${pkgs.nu_scripts}/share/nu_scripts/custom-completions/${name}/${name}-completions.nu
   '');
 in {
+  home.sessionVariables.WGETRC = "${configHome}/wgetrc";
+  xdg.configFile."wgetrc".text = "hsts-file = ${cacheHome}/wget-hsts\n";
+
   programs = {
     zoxide = {
       enable = true;
@@ -27,6 +32,7 @@ in {
       enable = true;
       enableCompletion = true;
       inherit shellAliases;
+      historyFile = "${stateHome}/bash_history";
       initExtra = "SHELL=${pkgs.bash}/bin/bash";
     };
 
@@ -36,6 +42,8 @@ in {
       inherit shellAliases;
       autosuggestion.enable = true;
       syntaxHighlighting.enable = true;
+      history.path = "${stateHome}/zsh_history";
+      completionInit = "autoload -U compinit && compinit -d ${cacheHome}/zcompdump";
       initContent = ''
         SHELL=${pkgs.zsh}/bin/zsh
         zstyle ':completion:*' menu select
