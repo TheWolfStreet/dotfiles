@@ -2,26 +2,26 @@
 showNativePluginUi=true
 
 [Presets]
-lastLoadedInputPreset=Standalone Microphone
-lastLoadedOutputPreset=Laptop Speakers
+lastLoadedInputPreset=Laptop Microphone
+lastLoadedOutputPreset=In-ear
 
 [Spectrum]
 spectrumFpsCap=100
 spectrumShape=lines
 
 [StreamInputs]
-inputDevice=alsa_input.usb-Generic_Speedlink_Volity_Microphone_201701110001-00.analog-stereo
+inputDevice=alsa_input.pci-0000_07_00.6.analog-stereo
 mostUsedPresets=Laptop Microphone,Standalone Microphone
 plugins=deepfilternet#0,rnnoise#0,equalizer#0
-usedPresets=Standalone Microphone:24,Laptop Microphone:71
+usedPresets=Standalone Microphone:25,Laptop Microphone:82
 visiblePage=pluginsPage
 visiblePlugin=equalizer#0
 
 [StreamOutputs]
 mostUsedPresets=Laptop Speakers,Studio Headset,Headset,In-ear,Laptop Speakers Testing
-outputDevice=alsa_output.pci-0000_0a_00.4.analog-stereo
-plugins=equalizer#1,bass_enhancer#0,limiter#0
-usedPresets=Studio Headset:227,Laptop Speakers:319,Headset:48,Laptop Speakers Testing:12,In-ear:16
+outputDevice=bluez_output.54_84_50_0B_99_F5.1
+plugins=equalizer#1
+usedPresets=Studio Headset:243,Laptop Speakers:352,Headset:49,Laptop Speakers Testing:12,In-ear:33
 visiblePage=pluginsPage
 visiblePlugin=equalizer#1
 
@@ -32,10 +32,10 @@ forceBreezeTheme=false
 frequency=20
 
 [Window]
-height=1138
+height=1031
 presetsAutoloadInterval=0
 showTrayIcon=false
 visiblePage=inputPage
-width=937
+width=1890
 xdgGlobalShortcuts=true
 xdgGlobalShortcutsBound=true
