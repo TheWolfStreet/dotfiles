@@ -1,12 +1,21 @@
 {
   config,
+  lib,
   username,
   ...
-}: {
+}: let
+  hermesPath = /home/${username}/.hermes/nixos/hermes.nix;
+in {
   # AMD Matisse/NVIDIA desktop.
   imports = [
     ./common.nix
     /etc/nixos/hardware-configuration.nix
+    (import ../modules/system/hermes.nix {
+      implementation =
+        if builtins.pathExists hermesPath
+        then hermesPath
+        else null;
+    })
   ];
 
   hardware = {
@@ -24,7 +33,9 @@
   };
 
   gaming.enable = true;
+  hermes.enable = true;
   virtualisation.enable = true;
+  virtualisation.vmVariant.hermes.enable = lib.mkForce false;
   services.tailscale = {
     enable = true;
     openFirewall = true;

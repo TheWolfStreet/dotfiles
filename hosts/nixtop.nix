@@ -4,19 +4,11 @@
   config,
   lib,
   ...
-}: let
-  hermesPath = /home/${username}/.hermes/nixos/hermes.nix;
-in {
+}: {
   # ASUS TUF Gaming A16 laptop.
   imports = [
     ./common.nix
     /etc/nixos/hardware-configuration.nix
-    (import ../modules/system/hermes.nix {
-      implementation =
-        if builtins.pathExists hermesPath
-        then hermesPath
-        else null;
-    })
   ];
 
   hardware.amd = {
@@ -28,7 +20,6 @@ in {
   };
 
   gaming.enable = true;
-  hermes.enable = true;
   power.enable = true;
   virtualisation.enable = true;
 
@@ -80,8 +71,6 @@ in {
     script = "${pkgs.asusctl}/bin/asusctl armoury set panel_overdrive 0";
   };
 
-  virtualisation.vmVariant.hermes.enable = lib.mkForce false;
-
   networking.networkmanager.ensureProfiles.profiles.ethernet-default = {
     connection = {
       id = "Ethernet";
@@ -102,6 +91,7 @@ in {
   ];
 
   home-manager.users.${username} = {
+    imports = [../home/desktop/fl-studio.nix];
     home.packages = [pkgs.ollama-rocm];
     wayland.windowManager.hyprland.settings = {
       monitor = [
