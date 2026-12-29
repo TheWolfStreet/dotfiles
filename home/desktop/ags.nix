@@ -20,6 +20,7 @@ in {
       ExecStart = "${shell}/bin/ags2-shell";
       KillMode = "mixed";
       Restart = "on-failure";
+      RestartSec = 3;
     };
     Install.WantedBy = ["graphical-session.target"];
   };

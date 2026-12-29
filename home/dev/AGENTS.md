@@ -31,7 +31,7 @@ Write code that is correct, simple, readable, local, fast, and unsurprising. Pri
 - Keep failure behavior explicit and follow the project's error model. Result-driven: expected failures are return values carrying the reason, never exceptions; assertions are for programmer errors, never runtime failures. Never silently swallow failures.
 - Do the same job the same way everywhere: one idiom, one name, one layout per recurring task. Find how the codebase already does it and match; if that form is wrong, change every instance, not one.
 - Performance and memory are part of quality: no blocking work on an event loop; every handler, timer and cache is released or bounded by its owner.
-- Do not write code comments or use member-name decorations such as `m_`, leading underscores, or trailing underscores. Use plain `snake_case` names.
+- Avoid code comments except `BUG:` notes for upstream workarounds. Check upstream before keeping a patch. Use plain `snake_case` names without member decorations or leading or trailing underscores.
 - JS/TS exception: a leading `_` is allowed on unused parameters only.
 
 # APIs

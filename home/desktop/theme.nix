@@ -3,8 +3,25 @@
   config,
   theme,
   ...
-}: {
+}: let
+  bookmarks = with config.xdg.userDirs; [
+    desktop
+    download
+    documents
+    videos
+    music
+    pictures
+    config.xdg.configHome
+    "${config.home.homeDirectory}/Software"
+    "${config.home.homeDirectory}/Projects"
+  ];
+in {
   home = {
+    activation.nautilusDirectories = config.lib.dag.entryAfter ["writeBoundary"] ''
+      run mkdir -p -- ${pkgs.lib.escapeShellArgs bookmarks}
+      run mkdir -p -m 0700 -- "$HOME/.gvfs"
+    '';
+
     packages = with pkgs; [
       font-awesome
       nerd-fonts.symbols-only
@@ -47,19 +64,7 @@
     theme = theme.gtk;
     gtk4.theme = null;
     enable = true;
-    gtk3.bookmarks = let
-      home = config.home.homeDirectory;
-    in [
-      "file://${config.xdg.userDirs.desktop}"
-      "file://${config.xdg.userDirs.download}"
-      "file://${config.xdg.userDirs.documents}"
-      "file://${config.xdg.userDirs.videos}"
-      "file://${config.xdg.userDirs.music}"
-      "file://${config.xdg.userDirs.pictures}"
-      "file://${home}/.config Config"
-      "file://${home}/Software"
-      "file://${home}/Projects"
-    ];
+    gtk3.bookmarks = map (dir: "file://${dir}" + pkgs.lib.optionalString (dir == config.xdg.configHome) " Config") bookmarks;
   };
 
   xdg.configFile."gtk-3.0/settings.ini".force = true;
